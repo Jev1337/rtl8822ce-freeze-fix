@@ -13,6 +13,8 @@ Check your card with `lspci -nn | grep c822`.
 
 > **Tested on one laptop so far:** Lenovo V15 G4 IRU (83A1), Intel i5-13420H, Linux Mint 27, kernel 7.0.0-56-generic. If you try it elsewhere, please open an issue and say whether it helped.
 
+> **Status:** the kernel fix has been [submitted to Linux](https://lore.kernel.org/linux-wireless/20261229143606.30022-1-abdelmalek.amirhassen@gmail.com/T/#u) and is waiting for review. Until it lands, this package does the same thing.
+
 ## Install
 
 **Debian, Ubuntu, Linux Mint:** download the `.deb` from the [latest release](https://github.com/Jev1337/rtl8822ce-freeze-fix/releases/latest), then:
@@ -128,7 +130,7 @@ If it reports a jam, turn WiFi off and on again.
 
 ## Kernel patch
 
-[`kernel/`](kernel/) has the driver change, tested on 7.0.0-56-generic. It has not been submitted or reviewed upstream yet. Once a fix is in the kernel, this package is no longer needed.
+[`kernel/`](kernel/) has the driver change, tested on 7.0.0-56-generic. It was [submitted to the linux-wireless mailing list](https://lore.kernel.org/linux-wireless/20261229143606.30022-1-abdelmalek.amirhassen@gmail.com/T/#u) on 29 December 2026 and is waiting for review. Once a fix is in the kernel, this package is no longer needed.
 
 ## License
 
