@@ -1,0 +1,32 @@
+Subject: [PATCH] wifi: rtw88: 8822ce: disable PCIe completion timeout
+
+On a Lenovo V15 G4 IRU (Intel i5-13420H) the RX DMA engine of RTL8822CE
+gets stuck within seconds once the platform enters its deepest idle state.
+REG_RXPKT_NUM (0x284) stays at 0x00080000 (RXDMA_REQ set, RXDMA_IDLE clear),
+the RX ring index stops, and no beacons or C2H reports arrive anymore until
+the interface is restarted.
+
+The device logs a Completion Timeout in its AER Uncorrectable Error Status
+register each time this happens. Disabling the completion timeout avoids
+both the error and the stuck RX DMA, without restricting idle states.
+
+The driver already does this for RTL8821CE. Do the same for RTL8822CE.
+
+Assisted-by: Claude:claude-opus-5-6
+---
+diff --git a/drivers/net/wireless/realtek/rtw88/pci.c b/drivers/net/wireless/realtek/rtw88/pci.c
+index 8bdac96..d95cad1 100644
+--- a/drivers/net/wireless/realtek/rtw88/pci.c
++++ b/drivers/net/wireless/realtek/rtw88/pci.c
+@@ -1499,8 +1499,9 @@ static void rtw_pci_phy_cfg(struct rtw_dev *rtwdev)
+ 
+ 	rtw_pci_link_cfg(rtwdev);
+ 
+-	/* Disable 8821ce completion timeout by default */
+-	if (chip->id == RTW_CHIP_TYPE_8821C) {
++	/* Disable 8821ce/8822ce completion timeout by default */
++	if (chip->id == RTW_CHIP_TYPE_8821C ||
++	    chip->id == RTW_CHIP_TYPE_8822C) {
+ 		ret = pcie_capability_set_word(pdev, PCI_EXP_DEVCTL2,
+ 					       PCI_EXP_DEVCTL2_COMP_TMOUT_DIS);
+ 		if (ret)

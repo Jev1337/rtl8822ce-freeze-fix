@@ -1,0 +1,95 @@
+#!/bin/sh
+# Stops the RTL8822CE WiFi card from giving up on slow memory reads, which jams its receive engine.
+# SPDX-License-Identifier: MIT
+set -eu
+
+CONFIG=/etc/default/rtl8822ce-freeze-fix
+MODE=auto
+MAX_LATENCY_US=200
+# PCI Express Device Control 2 register, bit 4: Completion Timeout Disable
+DEVCTL2=CAP_EXP+28.w
+
+find_card() {
+	for dev in /sys/bus/pci/devices/*; do
+		[ -r "$dev/vendor" ] || continue
+		[ "$(cat "$dev/vendor")" = 0x10ec ] || continue
+		case "$(cat "$dev/device")" in
+		0xc822 | 0xc82f) echo "${dev##*/}"; return 0 ;;
+		esac
+	done
+	return 1
+}
+
+load_config() {
+	# shellcheck source=/dev/null
+	[ ! -r "$CONFIG" ] || . "$CONFIG"
+	case "$MODE" in
+	auto | timeout | latency) ;;
+	*) echo "MODE must be auto, timeout or latency" >&2; exit 2 ;;
+	esac
+	case "$MAX_LATENCY_US" in
+	'' | *[!0-9]* | ???????*) echo "MAX_LATENCY_US must be a number from 0 to 999999" >&2; exit 2 ;;
+	esac
+}
+
+timeout_disabled() {
+	value=$(setpci -s "$1" $DEVCTL2 2>/dev/null) || return 1
+	case "$value" in
+	'' | ffff | *[!0-9a-f]*) return 1 ;;
+	esac
+	[ $((0x$value & 0x10)) -ne 0 ]
+}
+
+run() {
+	load_config
+	if ! card=$(find_card); then
+		echo "No RTL8822CE card found, nothing to do."
+		exit 0
+	fi
+	if [ "$MODE" != latency ]; then
+		setpci -s "$card" $DEVCTL2=0010:0010 2>/dev/null || true
+		if timeout_disabled "$card"; then
+			echo "RTL8822CE at $card: PCIe completion timeout is off."
+			exit 0
+		fi
+		if [ "$MODE" = timeout ]; then
+			echo "Could not change the card's settings. Secure Boot blocks this." >&2
+			exit 1
+		fi
+		echo "Could not change the card's settings (Secure Boot blocks this). Limiting processor idle states instead."
+	fi
+	# The kernel honours the limit for as long as this file stays open.
+	exec 3>/dev/cpu_dma_latency
+	printf '%08x' "$MAX_LATENCY_US" >&3
+	echo "RTL8822CE at $card: idle states slower than $MAX_LATENCY_US us are off."
+	exec sleep infinity
+}
+
+restore() {
+	card=$(find_card) || exit 0
+	setpci -s "$card" $DEVCTL2=0000:0010 2>/dev/null || true
+}
+
+status() {
+	load_config
+	if ! card=$(find_card); then echo "Card:    not found"; exit 0; fi
+	echo "Card:    RTL8822CE at $card"
+	echo "Service: $(systemctl is-active rtl8822ce-freeze-fix.service 2>/dev/null || true)"
+	if [ "$(id -u)" != 0 ]; then
+		echo "Timeout: run with sudo to check"
+	elif timeout_disabled "$card"; then
+		echo "Timeout: off (fixed)"
+	elif [ "$(systemctl show -P SubState rtl8822ce-freeze-fix.service 2>/dev/null)" = running ]; then
+		echo "Timeout: on, using the fallback instead (slow idle states are off)"
+	else
+		echo "Timeout: on (not fixed)"
+	fi
+	echo "Log:     journalctl -u rtl8822ce-freeze-fix"
+}
+
+case "${1:-}" in
+run) run ;;
+restore) restore ;;
+status) status ;;
+*) echo "Usage: ${0##*/} {status|run|restore}" >&2; exit 2 ;;
+esac

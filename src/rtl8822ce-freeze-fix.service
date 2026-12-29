@@ -1,0 +1,23 @@
+[Unit]
+Description=Prevent RTL8822CE WiFi freezes caused by PCIe completion timeouts
+Documentation=https://github.com/Jev1337/rtl8822ce-freeze-fix
+
+[Service]
+ExecStart=/usr/sbin/rtl8822ce-freeze-fix run
+RemainAfterExit=yes
+ExecStopPost=/usr/sbin/rtl8822ce-freeze-fix restore
+Restart=on-failure
+RestartSec=5
+DevicePolicy=closed
+DeviceAllow=/dev/cpu_dma_latency rw
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN
+RestrictAddressFamilies=AF_UNIX
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

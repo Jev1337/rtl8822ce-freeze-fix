@@ -1,0 +1,7 @@
+/debian/.debhelper/
+/debian/rtl8822ce-freeze-fix/
+/debian/rtl8822ce-freeze-fix.substvars
+/debian/rtl8822ce-freeze-fix.*.debhelper
+/debian/debhelper-build-stamp
+/debian/files
+__pycache__/

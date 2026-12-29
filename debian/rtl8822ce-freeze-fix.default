@@ -1,0 +1,10 @@
+# auto:    turn off the card's PCIe completion timeout. If Secure Boot blocks
+#          that, keep the processor out of slow idle states instead.
+# timeout: only the first method. No effect on processor idle states.
+# latency: only the second method. Uses somewhat more power when idle.
+MODE=auto
+
+# For the second method: longest allowed wake-up time in microseconds.
+MAX_LATENCY_US=200
+
+# Apply changes with: sudo systemctl restart rtl8822ce-freeze-fix

@@ -1,0 +1,23 @@
+Source: rtl8822ce-freeze-fix
+Section: admin
+Priority: optional
+Maintainer: Jev1337 <19759761+Jev1337@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/Jev1337/rtl8822ce-freeze-fix
+Vcs-Git: https://github.com/Jev1337/rtl8822ce-freeze-fix.git
+Vcs-Browser: https://github.com/Jev1337/rtl8822ce-freeze-fix
+
+Package: rtl8822ce-freeze-fix
+Architecture: all
+Depends: ${misc:Depends}, pciutils
+Recommends: python3
+Description: prevents RTL8822CE WiFi freezes caused by PCIe timeouts
+ The Realtek RTL8822CE WiFi card can give up on a memory read while the
+ computer wakes from a deep idle state. Its receive engine then jams and the
+ connection stops working until WiFi is restarted.
+ .
+ This package turns off that timeout at boot. Where Secure Boot blocks the
+ change, it keeps the processor out of slow idle states instead. It does
+ nothing on computers without this card.

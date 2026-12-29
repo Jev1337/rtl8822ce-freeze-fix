@@ -1,0 +1,58 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""Watches an RTL8822CE for the receive engine jam. It only reads from the card."""
+import argparse, glob, mmap, os, struct, subprocess, sys, time
+
+RXPKT_NUM, RXPKTNUM, RXBD_IDX = 0x284, 0x2B0, 0x3B4
+RXDMA_REQ, RXDMA_IDLE = 1 << 19, 1 << 17
+
+
+def find_card():
+    for dev in glob.glob("/sys/bus/pci/devices/*"):
+        ids = [open(f"{dev}/{f}").read().strip() for f in ("vendor", "device")]
+        if ids[0] == "0x10ec" and ids[1] in ("0xc822", "0xc82f"):
+            return dev
+    sys.exit("No RTL8822CE card found.")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--seconds", type=int, default=60, help="how long to watch (default 60)")
+    args = ap.parse_args()
+    if os.geteuid():
+        sys.exit("Please run this with sudo.")
+    dev = find_card()
+    try:
+        fd = os.open(f"{dev}/resource2", os.O_RDONLY | os.O_SYNC)
+        regs = mmap.mmap(fd, 4096, mmap.MAP_SHARED, mmap.PROT_READ)
+    except OSError as e:
+        sys.exit(f"Cannot read the card ({e.strerror}). Secure Boot blocks this check. The fix itself still works.")
+
+    def reg(addr):
+        return struct.unpack("<I", regs[addr:addr + 4])[0]
+
+    def jammed():
+        index = reg(RXBD_IDX)
+        for _ in range(4):
+            ctl = reg(RXPKT_NUM)
+            if ctl in (0xFFFFFFFF, 0xEAEAEAEA) or not ctl & RXDMA_REQ or ctl & RXDMA_IDLE or reg(RXBD_IDX) != index:
+                return False
+            time.sleep(0.1)
+        return True
+
+    active = subprocess.run(["systemctl", "is-active", "--quiet", "rtl8822ce-freeze-fix"]).returncode == 0
+    print(f"Fix is {'ON' if active else 'OFF'}. Lock the screen, turn it off and leave the computer alone.", flush=True)
+    start = time.monotonic()
+    while time.monotonic() - start < args.seconds:
+        time.sleep(2)
+        if jammed():
+            print(f"JAM after {time.monotonic() - start:.0f} s: 0x284=0x{reg(RXPKT_NUM):08x} "
+                  f"0x2B0=0x{reg(RXPKTNUM):x} 0x3B4=0x{reg(RXBD_IDX):08x}")
+            print("Turn WiFi off and on again to recover.")
+            return 1
+    print(f"No jam in {args.seconds} s.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,3 @@
+src/rtl8822ce-freeze-fix usr/sbin
+src/rtl8822ce-freeze-check usr/sbin
+src/rtl8822ce-freeze-fix.service usr/lib/systemd/system
