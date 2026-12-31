@@ -13,7 +13,7 @@ Check your card with `lspci -nn | grep c822`.
 
 > **Tested on one laptop so far:** Lenovo V15 G4 IRU (83A1), Intel i5-13420H, Linux Mint 27, kernel 7.0.0-56-generic. If you try it elsewhere, please open an issue and say whether it helped.
 
-> **Status:** the kernel fix has been [submitted to Linux](https://lore.kernel.org/linux-wireless/20261229143606.30022-1-abdelmalek.amirhassen@gmail.com/T/#u) and is waiting for review. Until it lands, this package does the same thing.
+> **Status:** the kernel fix has been [submitted to Linux](https://lore.kernel.org/linux-wireless/20261231124023.7090-1-abdelmalek.amirhassen@gmail.com/T/#u) (version 2, after a first review) and is waiting for a decision. Until it lands, this package does the same thing.
 
 ## Install
 
@@ -57,7 +57,7 @@ You can choose the method in `/etc/default/rtl8822ce-freeze-fix`.
 4. Its receive DMA engine never recovers. Nothing is received anymore: no data, no beacons, no firmware reports.
 5. Linux eventually decides the access point is gone.
 
-The fix sets **Completion Timeout Disable**, bit 4 of the PCIe Device Control 2 register, so the card waits for the answer. The kernel driver [already does this for the RTL8821CE](https://github.com/torvalds/linux/blob/master/drivers/net/wireless/realtek/rtw88/pci.c), but not for the RTL8822CE.
+The fix sets **Completion Timeout Disable**, bit 4 of the PCIe Device Control 2 register, so the card waits for the answer. The kernel driver [already does this for the RTL8821CE](https://github.com/torvalds/linux/blob/master/drivers/net/wireless/realtek/rtw88/pci.c), but not for the RTL8822CE. Realtek's own [RTL8822CE driver](https://github.com/rtlwifi-linux/rtk_wifi_driver_rtl8822ce/blob/master/os_dep/linux/pci_intf.c) sets the same bit (config offset `0x98`, bit 4).
 
 ## Evidence
 
@@ -130,7 +130,7 @@ If it reports a jam, turn WiFi off and on again.
 
 ## Kernel patch
 
-[`kernel/`](kernel/) has the driver change, tested on 7.0.0-56-generic. It was [submitted to the linux-wireless mailing list](https://lore.kernel.org/linux-wireless/20261229143606.30022-1-abdelmalek.amirhassen@gmail.com/T/#u) on 29 December 2026 and is waiting for review. Once a fix is in the kernel, this package is no longer needed.
+[`kernel/`](kernel/) has the driver change, tested on 7.0.0-56-generic. [Version 2](https://lore.kernel.org/linux-wireless/20261231124023.7090-1-abdelmalek.amirhassen@gmail.com/T/#u) was sent to the linux-wireless mailing list on 31 December 2026 and is waiting for a decision. It follows the review of [version 1](https://lore.kernel.org/linux-wireless/20261229143606.30022-1-abdelmalek.amirhassen@gmail.com/T/#u), where the driver's maintainer at Realtek [noted](https://lore.kernel.org/linux-wireless/1433eed1441741b9a3840af0783ff988@realtek.com/) that Realtek's own driver sets this bit unconditionally. Once a fix is in the kernel, this package is no longer needed.
 
 ## License
 
